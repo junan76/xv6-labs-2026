@@ -25,7 +25,6 @@ enum {
 
 static const char *seps = " -\r\t\n./,";
 
-/* TODO: simplify the FMA*/
 void
 sixfive(int fd)
 {
@@ -40,41 +39,22 @@ sixfive(int fd)
     for (int i = 0; i < len; i++) {
       c = buf[i];
 
-      switch (state) {
-      case START:
-        if (isnum(c)) {
-          num = num * 10 + (c - '0');
-          state = NUMBER;
-        } else if (!issep(c)) {
-          state = INVALID;
-        }
-        break;
-
-      case NUMBER:
-        if (isnum(c))
-          num = num * 10 + (c - '0');
-        else if (issep(c)) {
-          if (issixfive(num))
-            fprintf(1, "%d\n", num);
-          num = 0;
-          state = START;
-        } else {
-          state = INVALID;
-        }
-        break;
-
-      case INVALID:
-        if (issep(c)) {
-          num = 0;
-          state = START;
-        }
-        break;
+      if (issep(c)) {
+        if (state == NUMBER && issixfive(num))
+          printf("%d\n", num);
+        num = 0;
+        state = START;
+      } else if (isnum(c) && state != INVALID) {
+        num = num * 10 + (c - '0');
+        state = NUMBER;
+      } else {
+        state = INVALID;
       }
     }
   }
 
   if (state == NUMBER && issixfive(num)) {
-    fprintf(1, "%d\n", num);
+    printf("%d\n", num);
   }
 }
 
@@ -89,7 +69,7 @@ main(int argc, char *argv[])
   for (int i = 1; i < argc; i++) {
     int fd = open(argv[i], O_RDONLY);
     if (fd < 0) {
-      fprintf(1, "sixfive: cannot open %s\n", argv[i]);
+      fprintf(2, "sixfive: cannot open %s\n", argv[i]);
       continue;
     }
 
