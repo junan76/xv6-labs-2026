@@ -4,6 +4,9 @@
 #include "kernel/fs.h"
 #include "user/user.h"
 
+static char **cmd;
+static int n_cmd;
+
 char *
 full_path(char *parent, char *child)
 {
@@ -41,8 +44,17 @@ find(char *path, char *name)
       continue;
 
     char *fp = full_path(path, de.name);
-    if (!strcmp(de.name, name))
-      printf("%s\n", fp);
+    if (!strcmp(de.name, name)) {
+      if (!n_cmd) {
+        printf("%s\n", fp);
+      } else {
+        cmd[n_cmd - 2] = fp;
+        if (fork() == 0) {
+          exec(cmd[0], cmd);
+        }
+        wait(0);
+      }
+    }
     find(fp, name);
     free(fp);
   }
@@ -54,6 +66,24 @@ out:
 int
 main(int argc, char *argv[])
 {
-  find(argv[1], argv[2]);
+  if (argc < 3) {
+    fprintf(2, "USAGE: find <start> <target> [-exec] [cmd]...\n");
+    exit(-1);
+  } else if (argc == 3) {
+    find(argv[1], argv[2]);
+
+  } else if (argc > 4 && !strcmp(argv[3], "-exec")) {
+    n_cmd = argc - 2;
+    cmd = malloc(sizeof(char *) * n_cmd);
+    memcpy(cmd, argv + 4, sizeof(char *) * (n_cmd - 1));
+    cmd[n_cmd - 1] = 0;
+
+    find(argv[1], argv[2]);
+    free(cmd);
+
+  } else {
+    fprintf(2, "USAGE: find <start> <target> [-exec] [cmd]...\n");
+    exit(-1);
+  }
   exit(0);
 }
