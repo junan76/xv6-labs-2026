@@ -4,48 +4,51 @@
 #include "kernel/fs.h"
 #include "user/user.h"
 
-void
-concat_path(char *path, char *parent, char *child)
+char *
+full_path(char *parent, char *child)
 {
-  int np = strlen(parent);
-  int nc = strlen(child);
+  char *path;
+  int n1, n2;
 
-  memcpy(path, parent, np);
-  path[np] = '/';
-  path += (np + 1);
+  n1 = strlen(parent);
+  n2 = strlen(child);
+  path = malloc(n1 + n2 + 2);
 
-  memcpy(path, child, nc);
-  path[nc] = '\0';
+  memcpy(path, parent, n1);
+  memcpy(path + n1 + 1, child, n2);
+  *(path + n1) = '/';
+  *(path + n1 + n2 + 1) = '\0';
+
+  return path;
 }
 
 void
 find(char *path, char *name)
 {
-  struct stat st;
-  struct dirent entry;
   int fd;
-  char *fullpath;
-
-  if (stat(path, &st) < 0 || st.type != T_DIR)
-    return;
+  struct stat st;
+  struct dirent de;
 
   fd = open(path, O_RDONLY);
-  if (fd < 0) {
-    fprintf(2, "find: cannot open %s\n", path);
+  if (fd < 0)
     return;
+
+  if (fstat(fd, &st) < 0 || st.type != T_DIR)
+    goto out;
+
+  while (read(fd, &de, sizeof(de)) == sizeof(de)) {
+    if (de.inum == 0 || !strcmp(de.name, ".") || !strcmp(de.name, ".."))
+      continue;
+
+    char *fp = full_path(path, de.name);
+    if (!strcmp(de.name, name))
+      printf("%s\n", fp);
+    find(fp, name);
+    free(fp);
   }
 
-  while (read(fd, &entry, sizeof(entry)) == sizeof(entry)) {
-    fullpath = malloc(strlen(path) + strlen(entry.name) + 2);
-    concat_path(fullpath, path, entry.name);
-
-    if (!strcmp(name, entry.name)) {
-      printf("%s\n", fullpath);
-    }
-    find(fullpath, name);
-
-    free(fullpath);
-  }
+out:
+  close(fd);
 }
 
 int
