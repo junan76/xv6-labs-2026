@@ -11,10 +11,6 @@ main(int argc, char *argv[])
   }
 
   int ticks = atoi(argv[1]);
-  if (ticks < 0) {
-    fprintf(2, "ERROR: ticks < 0\n");
-    exit(2);
-  }
   pause(ticks);
 
   exit(0);

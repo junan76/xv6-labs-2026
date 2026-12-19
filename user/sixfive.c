@@ -35,7 +35,7 @@ sixfive(int fd)
   char state = START;
   char c;
 
-  while ((len = read(fd, buf, 512)) > 0) {
+  while ((len = read(fd, buf, sizeof(buf))) > 0) {
     for (int i = 0; i < len; i++) {
       c = buf[i];
 

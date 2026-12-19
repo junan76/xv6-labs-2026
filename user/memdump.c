@@ -58,133 +58,141 @@ main(int argc, char *argv[])
 }
 
 int
-dumpi(char *data, int *len)
+dumpi(char *data, int len)
 {
-  if (*len < 4) {
+  int x;
+
+  if (len < sizeof(x)) {
     fprintf(2, "memdump: not enough data for 'i'\n");
     return -1;
   }
 
-  int x = *((int *)data);
+  memcpy(&x, data, sizeof(x));
   printf("%d\n", x);
 
-  *len -= 4;
-  return 4;
+  return sizeof(x);
 }
 
 int
-dumpp(char *data, int *len)
+dumpp(char *data, int len)
 {
-  if (*len < 8) {
+  long x;
+
+  if (len < sizeof(x)) {
     fprintf(2, "memdump: not enough data for 'p'\n");
     return -1;
   }
 
-  long x = *((long *)data);
+  memcpy(&x, data, sizeof(x));
   printf("%lx\n", x);
 
-  *len -= 8;
-  return 8;
+  return sizeof(x);
 }
 
 int
-dumph(char *data, int *len)
+dumph(char *data, int len)
 {
-  if (*len < 2) {
+  short x;
+
+  if (len < sizeof(x)) {
     fprintf(2, "memdump: not enough data for 'h'\n");
     return -1;
   }
 
-  short x = *((short *)data);
+  memcpy(&x, data, sizeof(x));
   printf("%d\n", x);
 
-  *len -= 2;
-  return 2;
+  return sizeof(x);
 }
 
 int
-dumpc(char *data, int *len)
+dumpc(char *data, int len)
 {
-  if (*len < 1) {
+  char x;
+
+  if (len < sizeof(x)) {
     fprintf(2, "memdump: not enough data for 'c'\n");
     return -1;
   }
 
-  char x = *data;
+  x = *data;
   printf("%c\n", x);
 
-  *len -= 1;
-  return 1;
+  return sizeof(x);
 }
 
 int
-dumps(char *data, int *len)
+dumps(char *data, int len)
 {
-  if (*len < 8) {
-    fprintf(2, "memdump: not enough data for 'c'\n");
+  char *x;
+
+  if (len < sizeof(x)) {
+    fprintf(2, "memdump: not enough data for 's'\n");
     return -1;
   }
 
-  char *x = *((char **)data);
+  memcpy(&x, data, sizeof(x));
   printf("%s\n", x);
 
-  *len -= 8;
-  return 8;
+  return sizeof(x);
 }
 
 int
-dumpS(char *data, int *len)
+dumpS(char *data, int len)
 {
-  int n = 0;
-  int null = 0;
+  int n;
 
-  while (*len > 0 && !null) {
-    if (*data)
-      printf("%c", *data);
-    else
-      null = 1;
-
-    data++;
-    *len -= 1;
-    n++;
+  for (n = 0; n < len; n++) {
+    if (data[n]) {
+      printf("%c", data[n]);
+    } else {
+      n++;
+      break;
+    }
   }
 
-  printf("\n");
+  if (n > 0)
+    printf("\n");
   return n;
 }
 
 void
 memdump(char *fmt, char *data, int len)
 {
-  // Your code here.  `data` holds `len` valid bytes.
-  int ret = 0;
+  int n = 0;
 
   while (*fmt) {
     switch (*fmt) {
     case 'i':
-      ret = dumpi(data, &len);
+      n = dumpi(data, len);
       break;
     case 'p':
-      ret = dumpp(data, &len);
+      n = dumpp(data, len);
       break;
     case 'h':
-      ret = dumph(data, &len);
+      n = dumph(data, len);
       break;
     case 'c':
-      ret = dumpc(data, &len);
+      n = dumpc(data, len);
       break;
     case 's':
-      ret = dumps(data, &len);
+      n = dumps(data, len);
       break;
     case 'S':
-      ret = dumpS(data, &len);
+      n = dumpS(data, len);
+      break;
+    default:
+      n = -1;
+      fprintf(2, "memdump: invalid fmt '%c'\n", *fmt);
       break;
     }
 
-    if (ret < 0)
+    if (n < 0)
       break;
-    else
-      data += ret;
+    else {
+      data += n;
+      len -= n;
+    }
 
     fmt++;
   }
