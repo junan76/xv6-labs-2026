@@ -289,6 +289,9 @@ kfork(void)
 
   safestrcpy(np->name, p->name, sizeof(p->name));
 
+  np->interpose.mask = p->interpose.mask;
+  safestrcpy(np->interpose.path, p->interpose.path, sizeof(p->interpose.path));
+
   pid = np->pid;
 
   release(&np->lock);

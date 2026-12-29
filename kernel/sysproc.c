@@ -110,3 +110,15 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_interpose(void)
+{
+  int ret = 0;
+  struct proc *proc = myproc();
+  
+  argint(0, &proc->interpose.mask);
+  ret = argstr(1, proc->interpose.path, 32);
+
+  return ret > 0;
+}
