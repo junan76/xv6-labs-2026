@@ -139,13 +139,24 @@ void
 syscall(void)
 {
   int num;
+  char path[MAXPATH];
   struct proc *p = myproc();
 
   num = p->trapframe->a7;
   if (num > 0 && num < NELEM(syscalls) && syscalls[num]) {
     if((1 << num) & p->interpose.mask) {
-      printk("%d %s: interposed sys call %d\n", p->pid, p->name, num);
-      p->trapframe->a0 = -1;
+      if(num != SYS_open && num != SYS_exec) {
+        printk("%d %s: interposed sys call %d\n", p->pid, p->name, num);
+        p->trapframe->a0 = -1;
+      } else {
+        argstr(0, path, sizeof(path));
+        if(!strncmp(path, p->interpose.path, sizeof(path))) {
+          p->trapframe->a0 = syscalls[num]();
+        } else {
+          printk("%d %s: interposed sys call %d\n", p->pid, p->name, num);
+          p->trapframe->a0 = -1;
+        }
+      }
     } else {
       // Use num to lookup the system call function for num, call it,
       // and store its return value in p->trapframe->a0

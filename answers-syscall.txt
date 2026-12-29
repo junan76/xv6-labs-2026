@@ -1,0 +1,16 @@
+Q1. Looking at the backtrace output, which function called syscall?
+
+	usertrap
+
+Q2. What is the value of p->trapframe->a7 and what does that value represent?
+
+	syscall number
+
+Q3. What was the previous mode that the CPU was in?
+
+	user mode
+
+(gdb) p/x $sstatus
+$3 = 0x200000022
+
+

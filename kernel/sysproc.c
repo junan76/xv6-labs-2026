@@ -114,11 +114,13 @@ sys_uptime(void)
 uint64
 sys_interpose(void)
 {
-  int ret = 0;
-  struct proc *proc = myproc();
+  struct proc *p = myproc();
+  if(p->interpose.active)
+    return -1;
   
-  argint(0, &proc->interpose.mask);
-  ret = argstr(1, proc->interpose.path, 32);
+  argint(0, &p->interpose.mask);
+  argstr(1, p->interpose.path, MAXPATH);
+  p->interpose.active = 1;
 
-  return ret > 0;
+  return 0;
 }
